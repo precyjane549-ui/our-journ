@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Our Journal</title>
+<style>
+body{margin:0;background:#fff5f7;color:#3b2a30;font-family:Georgia,serif;padding:16px}
+main{max-width:600px;margin:auto}
+h1{text-align:center}
+.c{background:#fff;border:1px solid #f3d6de;border-radius:14px;padding:12px;margin-bottom:10px}
+input,textarea{width:100%;box-sizing:border-box;font-size:16px;padding:10px;margin-bottom:8px;border:1px solid #f3d6de;border-radius:10px}
+button{background:#e8577d;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px}
+small{color:#8d7279}
+</style></head><body><main>
+<h1>Our Journal ♥</h1>
+<div class="c">
+<input id="who" placeholder="Your name">
+<input id="where" placeholder="Where are you? (optional)">
+<textarea id="t" placeholder="Write a memory..."></textarea>
+<button onclick="add()">Add</button>
+</div>
+<div id="feed"></div>
+</main>
+<script>
+var K="journal",E=JSON.parse(localStorage.getItem(K)||"[]");
+document.getElementById("who").value=localStorage.getItem("who")||"";
+function add(){
+var t=document.getElementById("t").value.trim();if(!t)return;
+var w=document.getElementById("who").value.trim()||"Me";
+localStorage.setItem("who",w);
+E.unshift({w:w,p:document.getElementById("where").value.trim(),t:t,d:new Date().toLocaleString()});
+localStorage.setItem(K,JSON.stringify(E));
+document.getElementById("t").value="";show();}
+function del(i){E.splice(i,1);localStorage.setItem(K,JSON.stringify(E));show();}
+function show(){
+var f=document.getElementById("feed");f.textContent="";
+E.forEach(function(e,i){
+var d=document.createElement("div");d.className="c";
+var h=document.createElement("small");h.textContent=e.w+" · "+e.d+(e.p?" · 📍"+e.p:"");
+var p=document.createElement("p");p.textContent=e.t;
+var b=document.createElement("button");b.textContent="Delete";b.onclick=function(){del(i)};
+d.append(h,p,b);f.append(d);});}
+show();
+</script></body></html>
