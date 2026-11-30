@@ -1,43 +1,221 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Our Journal</title>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Our Blocky Gallery</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
-body{margin:0;background:#fff5f7;color:#3b2a30;font-family:Georgia,serif;padding:16px}
-main{max-width:600px;margin:auto}
-h1{text-align:center}
-.c{background:#fff;border:1px solid #f3d6de;border-radius:14px;padding:12px;margin-bottom:10px}
-input,textarea{width:100%;box-sizing:border-box;font-size:16px;padding:10px;margin-bottom:8px;border:1px solid #f3d6de;border-radius:10px}
-button{background:#e8577d;color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:16px}
-small{color:#8d7279}
-</style></head><body><main>
-<h1>Our Journal ♥</h1>
-<div class="c">
-<input id="who" placeholder="Your name">
-<input id="where" placeholder="Where are you? (optional)">
-<textarea id="t" placeholder="Write a memory..."></textarea>
-<button onclick="add()">Add</button>
+:root{--g:#6BAF5D;--b:#B57A4E;--c:#F5E6D3;--s:#A7D8FF;--w:#F9FAFB;--ink:#2b2118}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--s);font-family:Inter,system-ui,sans-serif;color:var(--ink)}
+canvas{display:block;touch-action:none}
+.px{font-family:'Press Start 2P','Courier New',monospace}
+#home{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(var(--s),var(--c));padding:16px;overflow:auto;z-index:5}
+.card{background:var(--w);border:3px solid var(--b);border-radius:14px;padding:18px;max-width:420px;width:100%;box-shadow:0 6px 0 var(--b)}
+h1{font-size:15px;line-height:1.6;margin:0 0 12px;color:#4d8a42}
+input,textarea{width:100%;font:inherit;font-size:16px;padding:10px;border:2px solid var(--c);border-radius:10px;margin:6px 0;background:#fff;color:var(--ink)}
+button{font:inherit;font-weight:600;background:var(--g);color:#fff;border:0;border-radius:10px;padding:10px 14px;box-shadow:0 3px 0 #4d8a42}
+button.alt{background:var(--w);color:var(--ink);border:2px solid var(--g);box-shadow:none}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.av.sel{outline:4px solid var(--b)}
+.or{text-align:center;color:#8a7766;margin:10px 0;font-size:13px}
+#bar{position:fixed;right:max(10px,env(safe-area-inset-right));top:50%;transform:translateY(-50%);display:none;flex-direction:column;gap:8px;z-index:3}
+#bar button{width:48px;height:48px;font-size:22px;padding:0;background:var(--w);border:3px solid var(--b);box-shadow:0 3px 0 var(--b)}
+#bar button.on{background:var(--g)}
+#chip{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));background:var(--w);border:3px solid var(--b);border-radius:10px;padding:8px 10px;font-size:9px;display:none;z-index:3}
+#toast{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 14px;border-radius:10px;font-size:14px;display:none;z-index:9;max-width:80%}
+.pop{position:fixed;inset:0;background:rgba(40,28,20,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:6}
+.pop .card{max-height:92%;overflow:auto;text-align:center}
+.pop img,.pop video,.pop iframe{max-width:100%;max-height:60vh;border-radius:10px;border:0}
+.pop iframe{width:100%;height:240px}
+.pop pre{white-space:pre-wrap;text-align:left;font:inherit;margin:8px 0}
+.meta{font-size:12px;color:#8a7766;margin:6px 0}
+</style></head><body>
+<div id="home"><div class="card">
+<h1 class="px">BLOCKY GALLERY</h1>
+<div class="meta">A private world for two. Pick your name and player.</div>
+<input id="nm" placeholder="Your name" maxlength="20">
+<div class="row"><button class="av alt sel" data-a="steve">🧑 Steve</button><button class="av alt" data-a="alex">👩 Alex</button></div>
+<div style="height:8px"></div>
+<button id="mk" style="width:100%">Create our world</button>
+<div class="or">— or join your partner —</div>
+<input id="cd" placeholder="Partner code" maxlength="6" style="text-transform:uppercase">
+<button id="jn" class="alt" style="width:100%">Join world</button>
+</div></div>
+<div id="chip" class="px"></div>
+<div id="bar">
+<button id="bAdd" title="Add photo, video or audio">📷</button>
+<button id="bNote" title="Write a note">📝</button>
+<button id="bGps" title="Share my location">📍</button>
+<button id="bMap" title="Where are we">🗺️</button>
 </div>
-<div id="feed"></div>
-</main>
+<input id="file" type="file" accept="image/*,video/*,audio/*" multiple hidden>
+<div id="toast"></div>
+<div id="pop" class="pop"><div class="card" id="pc"></div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-var K="journal",E=JSON.parse(localStorage.getItem(K)||"[]");
-document.getElementById("who").value=localStorage.getItem("who")||"";
-function add(){
-var t=document.getElementById("t").value.trim();if(!t)return;
-var w=document.getElementById("who").value.trim()||"Me";
-localStorage.setItem("who",w);
-E.unshift({w:w,p:document.getElementById("where").value.trim(),t:t,d:new Date().toLocaleString()});
-localStorage.setItem(K,JSON.stringify(E));
-document.getElementById("t").value="";show();}
-function del(i){E.splice(i,1);localStorage.setItem(K,JSON.stringify(E));show();}
-function show(){
-var f=document.getElementById("feed");f.textContent="";
-E.forEach(function(e,i){
-var d=document.createElement("div");d.className="c";
-var h=document.createElement("small");h.textContent=e.w+" · "+e.d+(e.p?" · 📍"+e.p:"");
-var p=document.createElement("p");p.textContent=e.t;
-var b=document.createElement("button");b.textContent="Delete";b.onclick=function(){del(i)};
-d.append(h,p,b);f.append(d);});}
-show();
+(function(){
+var SB=supabase.createClient("https://ugibrahtfltkupiaftya.supabase.co","eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InVnaWJyYWh0Zmx0a3VwaWFmdHlhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMzAxNzcsImV4cCI6MjExMTYwNjE3N30.zaiSzK6u0SdIiIMtMkxLKXLQRePFu4130fT3zIZYZg8");
+var $=function(i){return document.getElementById(i)};
+var me=null,code="",avatar="steve",items=[],others={},itemObjs={},gpsData={},watch=0,lastGps=0;
+function toast(t){var e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(function(){e.style.display="none"},2600)}
+function pop(){var p=$("pop");$("pc").textContent="";p.style.display="flex";return $("pc")}
+$("pop").onclick=function(e){if(e.target===this){this.style.display="none";$("pc").textContent=""}};
+function btn(t,f,alt){var b=document.createElement("button");b.textContent=t;if(alt)b.className="alt";b.onclick=f;b.style.margin="4px";return b}
+function closePop(){$("pop").style.display="none";$("pc").textContent=""}
+
+document.querySelectorAll(".av").forEach(function(b){b.onclick=function(){document.querySelectorAll(".av").forEach(function(x){x.classList.remove("sel")});b.classList.add("sel");avatar=b.dataset.a}});
+var saved=JSON.parse(localStorage.getItem("blk")||"null");
+if(saved){$("nm").value=saved.name||"";$("cd").value=saved.code||""}
+$("mk").onclick=function(){enter(Math.random().toString(36).slice(2,8).toUpperCase(),true)};
+$("jn").onclick=function(){var c=$("cd").value.trim().toUpperCase();if(c.length<4)return toast("Type the code first");enter(c,false)};
+
+async function enter(c,isNew){
+  var name=$("nm").value.trim();if(!name)return toast("Type your name first");
+  var r=await SB.from("players").select("*").eq("code",c);
+  if(r.error)return toast("Couldn’t connect");
+  var ps=r.data,mine=saved&&saved.code===c?ps.find(function(p){return p.id===saved.id}):null;
+  if(!isNew&&!ps.length)return toast("Code not found");
+  if(!mine){
+    if(ps.length>=2)return toast("That world already has 2 players");
+    var av=avatar;if(ps.length&&ps[0].avatar===av)av=av==="steve"?"alex":"steve";
+    var ins=await SB.from("players").insert({code:c,name:name,avatar:av}).select().single();
+    if(ins.error)return toast("Couldn’t join");mine=ins.data;
+  }
+  me=mine;code=c;localStorage.setItem("blk",JSON.stringify({id:me.id,code:c,name:name}));
+  $("home").style.display="none";$("bar").style.display="flex";$("chip").style.display="block";
+  $("chip").textContent="CODE "+c;
+  start(ps);
+}
+
+/* ---------- 3D ---------- */
+var scene,cam,ren,self,tgt={x:0,z:0},yaw=0,dist=10,ray=new THREE.Raycaster(),floor,last=0,pushed="";
+function box(w,h,d,c,x,y,z){var m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color:c}));m.position.set(x,y,z);return m}
+function limb(w,h,d,c,x,y){var m=box(w,h,d,c,x,y,0);m.geometry.translate(0,-h/2,0);return m}
+function label(t){var c=document.createElement("canvas");c.width=256;c.height=64;var x=c.getContext("2d");x.fillStyle="rgba(0,0,0,.55)";x.fillRect(0,0,256,64);x.fillStyle="#fff";x.font="bold 30px sans-serif";x.textAlign="center";x.fillText(t.slice(0,14),128,43);var s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));s.scale.set(1.6,.4,1);s.position.y=2.9;return s}
+function char(av,name){
+  var A=av==="alex",g=new THREE.Group(),skin=0xf0b98d,sh=A?0x6ba33e:0x1fa59b,pt=A?0x5b3a1e:0x3b3a9e;
+  g.add(box(.5,.5,.5,skin,0,1.9,0),box(.54,.16,.54,A?0xd9792b:0x4a2f1a,0,2.2,0),box(.12,.1,.02,0x2b2118,-.12,1.95,.26),box(.12,.1,.02,0x2b2118,.12,1.95,.26),box(.5,.7,.28,sh,0,1.3,0));
+  g.arms=[limb(.2,.7,.2,skin,-.37,1.65),limb(.2,.7,.2,skin,.37,1.65)];g.legs=[limb(.24,.7,.24,pt,-.13,.95),limb(.24,.7,.24,pt,.13,.95)];
+  g.add(g.arms[0],g.arms[1],g.legs[0],g.legs[1]);g.scale.setScalar(1.3);g.add(label(name));return g}
+function anim(g,mv,t){var s=mv?Math.sin(t/110)*.8:0;g.legs[0].rotation.x=s;g.legs[1].rotation.x=-s;g.arms[0].rotation.x=-s;g.arms[1].rotation.x=s}
+function tex(fn,w,h){var c=document.createElement("canvas");c.width=w;c.height=h;fn(c.getContext("2d"),w,h);var t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;return t}
+function wrap(x,t,w,lh,y0){var words=t.split(/\s+/),l="",y=y0;for(var i=0;i<words.length;i++){var tt=l+words[i]+" ";if(x.measureText(tt).width>w&&l){x.fillText(l,16,y);y+=lh;l=words[i]+" "}else l=tt}x.fillText(l,16,y)}
+
+function slot(i){return{x:((i%5)-2)*5,z:-7-Math.floor(i/5)*6}}
+function makeItem(it){
+  var g=new THREE.Group(),m;g.position.set(it.x,0,it.z);
+  var frame=box(3.5,2.7,.2,0xb57a4e,0,2.2,0),post=box(.2,1,.2,0x7a4e2a,0,.5,-.05);
+  if(it.kind==="audio"){
+    m=new THREE.Mesh(new THREE.BoxGeometry(1.4,1.4,1.4),new THREE.MeshLambertMaterial({map:tex(function(x,w,h){x.fillStyle="#7a4e2a";x.fillRect(0,0,w,h);x.fillStyle="#f5e6d3";x.fillRect(6,6,w-12,h-12);x.fillStyle="#2b2118";x.font="52px sans-serif";x.textAlign="center";x.fillText("♪",w/2,h/2+18)},64,64)}));m.position.y=.9;g.add(m)
+  }else{
+    var face=new THREE.Mesh(new THREE.PlaneGeometry(3.1,2.3),new THREE.MeshBasicMaterial({color:0xf5e6d3}));face.position.set(0,2.2,.11);
+    if(it.kind==="photo")new THREE.TextureLoader().setCrossOrigin("anonymous").load(it.url,function(t){face.material=new THREE.MeshBasicMaterial({map:t});face.material.needsUpdate=true});
+    else if(it.kind==="video")face.material=new THREE.MeshBasicMaterial({map:tex(function(x,w,h){x.fillStyle="#2b2118";x.fillRect(0,0,w,h);x.fillStyle="#6baf5d";x.beginPath();x.moveTo(w*.4,h*.3);x.lineTo(w*.7,h*.5);x.lineTo(w*.4,h*.7);x.fill()},128,96)});
+    else face.material=new THREE.MeshBasicMaterial({map:tex(function(x,w,h){x.fillStyle="#f5e6d3";x.fillRect(0,0,w,h);x.fillStyle="#2b2118";x.font="bold 15px sans-serif";wrap(x,it.body||"",w-32,19,30)},256,192)});
+    g.add(frame,post,face);m=face
+  }
+  g.traverse(function(o){o.userData.item=it});scene.add(g);itemObjs[it.id]=g}
+function addItem(it){if(itemObjs[it.id])return;items.push(it);makeItem(it)}
+function removeItem(id){if(itemObjs[id]){scene.remove(itemObjs[id]);delete itemObjs[id]}items=items.filter(function(i){return i.id!==id})}
+
+function view(it){
+  var c=pop(),d=document.createElement("div");d.className="meta";d.textContent=(it.author||"")+" · "+new Date(it.created_at).toLocaleString();
+  if(it.kind==="photo"){var i=document.createElement("img");i.src=it.url;c.appendChild(i)}
+  else if(it.kind==="video"){var v=document.createElement("video");v.src=it.url;v.controls=true;v.autoplay=true;v.playsInline=true;c.appendChild(v)}
+  else if(it.kind==="audio"){var a=document.createElement("audio");a.src=it.url;a.controls=true;a.autoplay=true;c.appendChild(a)}
+  else{var p=document.createElement("pre");p.textContent=it.body;c.appendChild(p)}
+  c.appendChild(d);
+  if(it.kind!=="note"&&it.body){var cap=document.createElement("div");cap.textContent=it.body;c.appendChild(cap)}
+  if(it.author===me.name)c.appendChild(btn("Delete",async function(){if(confirm("Delete this from our world?")){await SB.from("items").delete().eq("id",it.id);removeItem(it.id);closePop()}},true));
+  c.appendChild(btn("Close",closePop))}
+
+function start(ps){
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xa7d8ff);scene.fog=new THREE.Fog(0xa7d8ff,35,95);
+  cam=new THREE.PerspectiveCamera(60,innerWidth/innerHeight,.1,200);
+  ren=new THREE.WebGLRenderer({antialias:false});ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.setSize(innerWidth,innerHeight);document.body.appendChild(ren.domElement);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x88aa77,.9));var sun=new THREE.DirectionalLight(0xfff2cc,.6);sun.position.set(20,40,10);scene.add(sun);
+  var gt=tex(function(x,w,h){for(var i=0;i<16;i++)for(var j=0;j<16;j++){var s=Math.random()*40;x.fillStyle="rgb("+(90+s|0)+","+(160+s|0)+","+(80+s/2|0)+")";x.fillRect(i,j,1,1)}},16,16);gt.wrapS=gt.wrapT=THREE.RepeatWrapping;gt.repeat.set(100,100);
+  floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshLambertMaterial({map:gt}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+  var path=box(3,.05,60,0xc9a37a,0,.03,-25);scene.add(path);
+  for(var i=0;i<45;i++){var a=Math.random()*6.28,r=18+Math.random()*60,tx=Math.cos(a)*r,tz=Math.sin(a)*r-10,h=3+Math.random()*2;scene.add(box(.8,h,.8,0x7a4e2a,tx,h/2,tz),box(3,2.5,3,0x4f9a3f,tx,h+1,tz))}
+  for(i=0;i<10;i++)scene.add(box(8,1.5,4,0xffffff,(Math.random()-.5)*120,30+Math.random()*8,(Math.random()-.5)*120));
+  self=char(me.avatar,me.name);self.position.set(me.x||0,0,me.z||0);tgt.x=self.position.x;tgt.z=self.position.z;scene.add(self);
+  ps.forEach(function(p){if(p.id!==me.id)setOther(p)});
+  SB.from("items").select("*").eq("code",code).order("created_at").then(function(r){(r.data||[]).forEach(addItem)});
+  SB.channel("w"+code)
+   .on("postgres_changes",{event:"*",schema:"public",table:"items",filter:"code=eq."+code},function(e){if(e.eventType==="INSERT")addItem(e.new);else if(e.eventType==="DELETE")removeItem(e.old.id)})
+   .on("postgres_changes",{event:"*",schema:"public",table:"players",filter:"code=eq."+code},function(e){if(e.new&&e.new.id!==me.id)setOther(e.new)})
+   .subscribe();
+  setInterval(function(){var k=self.position.x.toFixed(1)+","+self.position.z.toFixed(1);if(k!==pushed){pushed=k;SB.from("players").update({x:self.position.x,z:self.position.z}).eq("id",me.id).then(function(){})}},700);
+  controls();requestAnimationFrame(loop)}
+function setOther(p){
+  gpsData[p.id]=p;var o=others[p.id];
+  if(!o){var m=char(p.avatar,p.name);m.position.set(p.x||0,0,p.z||0);scene.add(m);o=others[p.id]={m:m}}
+  o.tx=p.x||0;o.tz=p.z||0}
+function step(g,tx,tz,dt,t){var dx=tx-g.position.x,dz=tz-g.position.z,d=Math.hypot(dx,dz),mv=d>.12;if(mv){var s=Math.min(d,5*dt);g.position.x+=dx/d*s;g.position.z+=dz/d*s;g.rotation.y=Math.atan2(dx,dz)}anim(g,mv,t)}
+function loop(t){
+  var dt=Math.min(.05,(t-last)/1000);last=t;
+  step(self,tgt.x,tgt.z,dt,t);for(var k in others)step(others[k].m,others[k].tx,others[k].tz,dt,t);
+  cam.position.set(self.position.x+Math.sin(yaw)*dist*.8,dist*.6+1,self.position.z+Math.cos(yaw)*dist*.8);cam.lookAt(self.position.x,1.4,self.position.z);
+  ren.render(scene,cam);requestAnimationFrame(loop)}
+function controls(){
+  var el=ren.domElement,P={},moved=0,t0=0,pd=0;
+  el.addEventListener("pointerdown",function(e){el.setPointerCapture(e.pointerId);P[e.pointerId]={x:e.clientX,y:e.clientY};moved=0;t0=Date.now();var ks=Object.keys(P);if(ks.length===2)pd=Math.hypot(P[ks[0]].x-P[ks[1]].x,P[ks[0]].y-P[ks[1]].y)});
+  el.addEventListener("pointermove",function(e){var p=P[e.pointerId];if(!p)return;var ks=Object.keys(P);
+    if(ks.length===1){var dx=e.clientX-p.x;moved+=Math.abs(dx)+Math.abs(e.clientY-p.y);yaw-=dx*.006}
+    else if(ks.length===2){P[e.pointerId]={x:e.clientX,y:e.clientY};var n=Math.hypot(P[ks[0]].x-P[ks[1]].x,P[ks[0]].y-P[ks[1]].y);dist=Math.max(4,Math.min(28,dist*pd/n));pd=n;moved=99}
+    P[e.pointerId]={x:e.clientX,y:e.clientY}});
+  el.addEventListener("pointerup",function(e){var was=P[e.pointerId];delete P[e.pointerId];if(was&&moved<10&&Date.now()-t0<400)tap(e.clientX,e.clientY)});
+  el.addEventListener("pointercancel",function(e){delete P[e.pointerId]});
+  el.addEventListener("wheel",function(e){dist=Math.max(4,Math.min(28,dist+e.deltaY*.01))});
+  addEventListener("resize",function(){cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)})}
+function tap(x,y){
+  ray.setFromCamera({x:x/innerWidth*2-1,y:-(y/innerHeight)*2+1},cam);
+  var hit=ray.intersectObjects(Object.keys(itemObjs).map(function(k){return itemObjs[k]}),true)[0];
+  if(hit){var it=hit.object.userData.item;if(it)return view(it)}
+  var f=ray.intersectObject(floor)[0];if(f){tgt.x=Math.max(-90,Math.min(90,f.point.x));tgt.z=Math.max(-90,Math.min(90,f.point.z))}}
+
+/* ---------- add stuff ---------- */
+$("bAdd").onclick=function(){$("file").click()};
+$("file").onchange=async function(){
+  var fs=Array.from(this.files);this.value="";
+  for(var f of fs){
+    var kind=f.type.indexOf("image")===0?"photo":f.type.indexOf("video")===0?"video":f.type.indexOf("audio")===0?"audio":null;
+    if(!kind){toast("Photos, videos and audio only");continue}
+    if(f.size>52428800){toast("Max 50 MB per file");continue}
+    toast("Uploading…");var ext=(f.name.split(".").pop()||"bin").toLowerCase().replace(/[^a-z0-9]/g,"");
+    var path=code+"/"+crypto.randomUUID()+"."+ext,up=await SB.storage.from("media").upload(path,f,{contentType:f.type});
+    if(up.error){toast("Upload failed");continue}
+    var url=SB.storage.from("media").getPublicUrl(path).data.publicUrl,s=slot(items.length);
+    var r=await SB.from("items").insert({code:code,kind:kind,url:url,author:me.name,x:s.x,z:s.z}).select().single();
+    if(r.error)toast("Couldn’t save");else{addItem(r.data);toast("Added!")}}}
+$("bNote").onclick=function(){
+  var c=pop(),t=document.createElement("textarea");t.rows=6;t.placeholder="Write a memory, a message, anything…";c.appendChild(t);
+  c.appendChild(btn("Pin it",async function(){var v=t.value.trim();if(!v)return;var s=slot(items.length);
+    var r=await SB.from("items").insert({code:code,kind:"note",body:v,author:me.name,x:s.x,z:s.z}).select().single();
+    if(r.error)toast("Couldn’t save");else{addItem(r.data);closePop()}}));c.appendChild(btn("Cancel",closePop,true))}
+
+/* ---------- GPS ---------- */
+$("bGps").onclick=function(){
+  if(watch){navigator.geolocation.clearWatch(watch);watch=0;this.classList.remove("on");SB.from("players").update({lat:null,lng:null}).eq("id",me.id).then(function(){});return toast("Location sharing off")}
+  if(!navigator.geolocation)return toast("No GPS on this device");
+  var b=this;watch=navigator.geolocation.watchPosition(function(p){b.classList.add("on");if(Date.now()-lastGps<15000)return;lastGps=Date.now();
+    gpsData[me.id]=Object.assign(gpsData[me.id]||{name:me.name},{lat:p.coords.latitude,lng:p.coords.longitude,updated_at:new Date().toISOString()});
+    SB.from("players").update({lat:p.coords.latitude,lng:p.coords.longitude,updated_at:new Date().toISOString()}).eq("id",me.id).then(function(){})},
+    function(){watch=0;toast("Location blocked. Allow it in browser settings.")},{enableHighAccuracy:true,maximumAge:15000});
+  toast("Sharing my location")};
+function km(a,b){var R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r,h=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.sqrt(h))}
+$("bMap").onclick=function(){
+  var c=pop(),h=document.createElement("h1");h.className="px";h.textContent="WHERE WE ARE";c.appendChild(h);
+  var list=Object.keys(gpsData).map(function(k){return gpsData[k]}).filter(function(p){return p.lat!=null&&p.lng!=null});
+  if(!list.length){var d=document.createElement("div");d.textContent="Nobody is sharing yet. Tap the 📍 button to share your location.";c.appendChild(d)}
+  list.forEach(function(p){var d=document.createElement("div");d.className="meta";d.textContent=p.name+" · "+Number(p.lat).toFixed(4)+", "+Number(p.lng).toFixed(4)+(p.updated_at?" · "+new Date(p.updated_at).toLocaleTimeString():"");c.appendChild(d)});
+  if(list.length===2){var k=km(list[0],list[1]),d2=document.createElement("div");d2.textContent="Distance: "+(k<1?Math.round(k*1000)+" m":k.toFixed(1)+" km");c.appendChild(d2)}
+  var o=list.filter(function(p){return p.name!==me.name})[0]||list[0];
+  if(o){var la=Number(o.lat),ln=Number(o.lng),f=document.createElement("iframe");f.src="https://www.openstreetmap.org/export/embed.html?bbox="+(ln-.01)+","+(la-.006)+","+(ln+.01)+","+(la+.006)+"&layer=mapnik&marker="+la+","+ln;c.appendChild(f)}
+  c.appendChild(btn("Close",closePop))};
+$("chip").onclick=function(){if(navigator.clipboard)navigator.clipboard.writeText(code);toast("Code copied: "+code+". Send it to your partner.")};
+})();
 </script></body></html>
